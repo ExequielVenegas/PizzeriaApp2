@@ -1,4 +1,4 @@
-# PizzeriaApp — Semana 5
+# PizzeriaApp — Semana 6
 
 Proyecto Android Kotlin con Jetpack Compose, creado a partir de Empty Activity.
 

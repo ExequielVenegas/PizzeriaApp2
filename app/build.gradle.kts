@@ -37,6 +37,7 @@ android {
 }
 
 dependencies {
+    implementation("androidx.compose.material:material-icons-core:1.7.8")
     implementation(project(":datos"))
     implementation(project(":utilidades"))
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.6.1")
