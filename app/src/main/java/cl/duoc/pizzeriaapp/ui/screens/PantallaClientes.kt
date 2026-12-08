@@ -15,12 +15,12 @@ fun ColumnScope.PantallaClientes(estado: EstadoRegistro, nombre: (String) -> Uni
 
 
     Titulo("Clientes")
-    Campo(estado.nombre, nombre, "Nombre", !estado.ocupado)
-    Campo(estado.correo, correo, "Correo", !estado.ocupado, KeyboardType.Email)
-    Campo(estado.telefono, telefono, "Teléfono", !estado.ocupado, KeyboardType.Phone)
+    Campo(estado.nombre, nombre, "Nombre", !estado.ocupado, error = estado.errorNombre)
+    Campo(estado.correo, correo, "Correo", !estado.ocupado, KeyboardType.Email, estado.errorCorreo)
+    Campo(estado.telefono, telefono, "Teléfono", !estado.ocupado, KeyboardType.Phone, estado.errorTelefono)
     Text("Formato del ejercicio: +56 (912) 345-6789", style = MaterialTheme.typography.bodySmall)
     Button(onClick = registrar,
-        enabled = !estado.ocupado, modifier = Modifier.fillMaxWidth()) { Text("Registrar cliente") }
+        enabled = !estado.ocupado && estado.nombre.isNotBlank() && estado.correo.isNotBlank() && estado.telefono.isNotBlank() && estado.errorNombre == null && estado.errorCorreo == null && estado.errorTelefono == null, modifier = Modifier.fillMaxWidth()) { Text("Registrar cliente") }
     if (estado.clientes.isEmpty()) Text("Todavía no hay clientes registrados.")
     estado.clientes.forEach { cliente ->
         Tarjeta {
@@ -31,5 +31,6 @@ fun ColumnScope.PantallaClientes(estado: EstadoRegistro, nombre: (String) -> Uni
     }
 
 }
+
 
 

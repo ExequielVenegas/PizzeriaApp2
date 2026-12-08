@@ -10,7 +10,7 @@ import java.text.NumberFormat
 import java.util.Locale
 
 data class CotizacionUi(val subtotal: String, val descuento: String, val impuestos: String, val total: String)
-data class PedidoUi(val titulo: String, val detalle: String, val total: String)
+data class PedidoUi(val titulo: String, val detalle: String, val total: String, val id: Int = 0, val estado: EstadoPedido = EstadoPedido.EN_PREPARACION)
 
 data class EstadoRegistro(
     val clientes: List<Cliente> = emptyList(),
@@ -24,11 +24,15 @@ data class EstadoRegistro(
     val cotizacion: CotizacionUi? = null,
     val resultado: String = "",
     val error: String? = null,
+    val errorNombre: String? = null,
+    val errorCorreo: String? = null,
+    val errorTelefono: String? = null,
+    val errorCantidad: String? = null,
     val ocupado: Boolean = false,
     val mensajeProgreso: String = ""
 )
 
-class RegistroViewModel(private val repositorio: PizzeriaRepository) : ViewModel() {
+class RegistroViewModel(private val repositorio: PizzeriaRepository, private val avisar: (Pedido) -> Unit = {}) : ViewModel() {
     private val mutableEstado = MutableLiveData(EstadoRegistro())
     val estado: LiveData<EstadoRegistro> = mutableEstado
     private val moneda = NumberFormat.getCurrencyInstance(Locale.forLanguageTag("es-CL"))
@@ -37,9 +41,9 @@ class RegistroViewModel(private val repositorio: PizzeriaRepository) : ViewModel
         viewModelScope.launch {
             repositorio.datos.collect { datos ->
                 val actual = requireNotNull(mutableEstado.value)
-                publicar(actual.copy(clientes = datos.clientes, pedidos = datos.pedidos.asReversed().map {
+                publicar(actual.copy(clientes = datos.clientes, clienteSeleccionado = actual.clienteSeleccionado ?: datos.clientes.lastOrNull(), pedidos = datos.pedidos.asReversed().map {
                     PedidoUi("Pedido #${it.idPedido} · ${it.cliente.nombre}",
-                        "${it.productos.size} pizzas · ${it.estado.etiqueta}", moneda.format(it.calcularTotal()))
+                        "${it.productos.size} pizzas · ${it.estado.etiqueta} · ${it.repartidorAsignado?.nombre ?: "Retiro / sin repartir"}", moneda.format(it.calcularTotal()), it.idPedido, it.estado)
                 }))
             }
         }
@@ -56,7 +60,28 @@ class RegistroViewModel(private val repositorio: PizzeriaRepository) : ViewModel
 
     private fun modificar(accion: (EstadoRegistro) -> EstadoRegistro) {
         val actual = requireNotNull(mutableEstado.value)
-        if (!actual.ocupado) publicar(accion(actual).copy(error = null))
+        if (!actual.ocupado) publicar(validar(accion(actual).copy(error = null)))
+    }
+
+    private fun validar(actual: EstadoRegistro): EstadoRegistro {
+        fun error(accion: () -> Unit) = try { accion(); null } catch (e: IllegalArgumentException) { e.message }
+        return actual.copy(
+            errorNombre = error { require(actual.nombre.isNotBlank() && actual.nombre.none { it.isISOControl() }) { "Ingresa un nombre válido." } },
+            errorCorreo = error { Cliente.validarCorreo(actual.correo) },
+            errorTelefono = error { Cliente.validarTelefono(actual.telefono) },
+            errorCantidad = error { cl.duoc.pizzeriaapp.utilidades.validarCantidad(actual.cantidad) }
+        )
+    }
+
+    fun avanzarPedido(id: Int) = ejecutar("Actualizando pedido...") {
+        val pedido = repositorio.avanzarPedido(id)
+        avisar(pedido)
+        requireNotNull(mutableEstado.value).copy(resultado = pedido.resumen())
+    }
+
+    fun cancelarPedido(id: Int) = ejecutar("Cancelando pedido...") {
+        val pedido = repositorio.cancelarPedido(id)
+        requireNotNull(mutableEstado.value).copy(resultado = pedido.resumen())
     }
 
     private fun publicar(actual: EstadoRegistro) {
@@ -96,4 +121,5 @@ class RegistroViewModel(private val repositorio: PizzeriaRepository) : ViewModel
         }
     }
 }
+
 

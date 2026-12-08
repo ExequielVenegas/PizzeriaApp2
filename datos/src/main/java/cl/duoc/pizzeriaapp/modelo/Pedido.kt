@@ -7,7 +7,7 @@ import java.util.Locale
 import java.time.LocalDate
 
 enum class EstadoPedido(val etiqueta: String) {
-    PENDIENTE("Pendiente"), EN_PREPARACION("En preparación"), LISTO("Listo"), EN_CAMINO("En camino"), ENTREGADO("Entregado")
+    PENDIENTE("Pendiente"), EN_PREPARACION("En preparación"), LISTO("Listo"), EN_CAMINO("En camino"), ENTREGADO("Entregado"), CANCELADO("Cancelado")
 }
 
 class Pedido(
@@ -71,7 +71,7 @@ class Pedido(
             EstadoPedido.EN_PREPARACION -> EstadoPedido.LISTO
             EstadoPedido.LISTO -> EstadoPedido.EN_CAMINO
             EstadoPedido.EN_CAMINO -> EstadoPedido.ENTREGADO
-            EstadoPedido.ENTREGADO -> null
+            EstadoPedido.ENTREGADO, EstadoPedido.CANCELADO -> null
         }
         require(nuevo == siguiente) { "Transición inválida: ${estado.etiqueta} a ${nuevo.etiqueta}." }
         require(nuevo != EstadoPedido.EN_CAMINO || repartidorAsignado != null) { "Falta asignar repartidor." }
@@ -82,6 +82,13 @@ class Pedido(
         check(estado == EstadoPedido.EN_CAMINO) { "Solo se puede entregar un pedido en camino." }
         require(repartidorAsignado === repartidor) { "El repartidor no corresponde a este pedido." }
         estado = EstadoPedido.ENTREGADO
+    }
+
+    fun cancelar() {
+        require(estado in setOf(EstadoPedido.PENDIENTE, EstadoPedido.EN_PREPARACION, EstadoPedido.LISTO)) {
+            "Solo se puede cancelar antes de despachar."
+        }
+        estado = EstadoPedido.CANCELADO
     }
 
     companion object {
@@ -114,5 +121,6 @@ class Pedido(
         }
     }
 }
+
 
 

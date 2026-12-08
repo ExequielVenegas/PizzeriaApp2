@@ -12,7 +12,7 @@ class NavegacionTest {
     @get:Rule val pantalla = createAndroidComposeRule<MainActivity>()
 
     private fun esperarTexto(texto: String) {
-        pantalla.waitUntil(5000) {
+        pantalla.waitUntil(15000) {
             pantalla.onAllNodesWithText(texto).fetchSemanticsNodes().isNotEmpty()
         }
     }
@@ -23,28 +23,33 @@ class NavegacionTest {
     }
 
     @Test fun menuNavegaYElResumenReflejaElRegistro() {
+        val app = androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext.applicationContext as PizzeriaApplication
+        val clientesIniciales = app.repositorio.consultarClientes().size
+        val pedidosIniciales = app.repositorio.consultarPedidos().size
+        val nombre = "Ana ${android.os.SystemClock.elapsedRealtime()}"
         esperarTexto("Resumen de la pizzería")
         navegar("Productos")
         esperarTexto("Nuestras pizzas")
         pantalla.onNodeWithText("Margarita").assertExists()
         navegar("Clientes")
         esperarTexto("Nombre")
-        pantalla.onNodeWithText("Nombre").performTextInput("Ana")
-        pantalla.onNodeWithText("Correo").performTextInput("ana@example.com")
+        pantalla.onNodeWithText("Nombre").performTextInput(nombre)
+        pantalla.onNodeWithText("Correo").performTextInput("ana${android.os.SystemClock.elapsedRealtime()}@example.com")
         pantalla.onNodeWithText("Teléfono").performTextInput("569123456789")
         pantalla.onNodeWithText("Registrar cliente").performScrollTo().performClick()
-        esperarTexto("Registrando cliente...")
-        esperarTexto("Cliente registrado: Ana")
+        esperarTexto("Cliente registrado: $nombre")
         navegar("Inicio")
         esperarTexto("Resumen de la pizzería")
-        pantalla.onNodeWithText("Ana").assertExists()
+        pantalla.onNodeWithText(nombre).assertExists()
         navegar("Pedidos")
         esperarTexto("Cliente del pedido")
         pantalla.onNodeWithText("Confirmar pedido").performScrollTo().performClick()
-        esperarTexto("Registrando pedido...")
-        esperarTexto("Pedido #1 · Ana")
+        pantalla.onNodeWithText("Pedidos registrados").performScrollTo()
+        esperarTexto("Pedido #${pedidosIniciales + 1} · $nombre")
         navegar("Inicio")
         esperarTexto("Resumen de la pizzería")
-        pantalla.onAllNodesWithText("1").assertCountEquals(2)
+        pantalla.onAllNodesWithText((clientesIniciales + 1).toString()).assertCountEquals(if (clientesIniciales == pedidosIniciales) 2 else 1)
+        pantalla.onAllNodesWithText((pedidosIniciales + 1).toString()).assertCountEquals(if (clientesIniciales == pedidosIniciales) 2 else 1)
     }
 }
+

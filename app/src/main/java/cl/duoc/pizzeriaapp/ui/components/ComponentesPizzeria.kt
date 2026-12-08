@@ -16,9 +16,9 @@ internal fun Titulo(texto: String) {
 }
 
 @Composable
-internal fun Campo(valor: String, cambiar: (String) -> Unit, etiqueta: String, habilitado: Boolean, teclado: KeyboardType = KeyboardType.Text) {
+internal fun Campo(valor: String, cambiar: (String) -> Unit, etiqueta: String, habilitado: Boolean, teclado: KeyboardType = KeyboardType.Text, error: String? = null) {
     OutlinedTextField(value = valor, onValueChange = cambiar, label = { Text(etiqueta) },
-        enabled = habilitado, singleLine = true, modifier = Modifier.fillMaxWidth(),
+        enabled = habilitado, isError = error != null, supportingText = { if (error != null) Text(error) }, singleLine = true, modifier = Modifier.fillMaxWidth(),
         keyboardOptions = KeyboardOptions(keyboardType = teclado), shape = RoundedCornerShape(16.dp))
 }
 
@@ -38,6 +38,7 @@ internal fun FilaResumen(etiqueta: String, valor: String) {
         Text(valor, fontWeight = FontWeight.Bold)
     }
 }
+
 
 
 
